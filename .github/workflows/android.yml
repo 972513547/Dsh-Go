@@ -1,0 +1,45 @@
+name: Build integrated Android arm64
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: echo "JAVA25_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: echo "JAVA17_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: android-actions/setup-android@v3
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r28c
+          link-to-sdk: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libclang-dev cmake ninja-build
+          sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
+          bash build.sh
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify out/Piko-FlClash-arm64.apk
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Piko-FlClash-arm64-test
+          path: out/*.apk
+          if-no-files-found: error

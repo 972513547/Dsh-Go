@@ -1,0 +1,77 @@
+diff --git a/app/src/main/kotlin/dev/piko/platform/AndroidPikoPlatform.kt b/app/src/main/kotlin/dev/piko/platform/AndroidPikoPlatform.kt
+index ba84c77..a9d86a5 100644
+--- a/app/src/main/kotlin/dev/piko/platform/AndroidPikoPlatform.kt
++++ b/app/src/main/kotlin/dev/piko/platform/AndroidPikoPlatform.kt
+@@ -351,6 +351,10 @@ class AndroidPikoPlatform(
+         }
+     }
+ 
++    override val openFlClash: () -> Unit = {
++        startActivity(Intent().setClassName(context, "com.follow.clash.MainActivity"))
++    }
++
+     override val openAppLinkSettings: (() -> Unit) = {
+         val packageUri = Uri.parse("package:${context.packageName}")
+         val opened = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+diff --git a/ui-core/src/commonMain/kotlin/dev/piko/ui/platform/PikoPlatform.kt b/ui-core/src/commonMain/kotlin/dev/piko/ui/platform/PikoPlatform.kt
+index 3452fb3..7bdb52e 100644
+--- a/ui-core/src/commonMain/kotlin/dev/piko/ui/platform/PikoPlatform.kt
++++ b/ui-core/src/commonMain/kotlin/dev/piko/ui/platform/PikoPlatform.kt
+@@ -147,6 +147,8 @@ interface PikoPlatform {
+     /** 跳转系统「默认打开 -> 添加链接」设置页（Android 12+），不支持的平台为 null。 */
+     val openAppLinkSettings: (() -> Unit)? get() = null
+ 
++    val openFlClash: (() -> Unit)? get() = null
++
+     /** 后台不受限运行（Android 电池优化白名单），桌面端为 null。 */
+     val backgroundTransferAccess: BackgroundTransferAccess? get() = null
+ 
+diff --git a/ui-settings/src/commonMain/kotlin/dev/piko/ui/screens/settings/TransferAndNetworkSettingsSection.kt b/ui-settings/src/commonMain/kotlin/dev/piko/ui/screens/settings/TransferAndNetworkSettingsSection.kt
+index 18cb048..5fe4d7a 100644
+--- a/ui-settings/src/commonMain/kotlin/dev/piko/ui/screens/settings/TransferAndNetworkSettingsSection.kt
++++ b/ui-settings/src/commonMain/kotlin/dev/piko/ui/screens/settings/TransferAndNetworkSettingsSection.kt
+@@ -84,11 +84,18 @@ internal fun hasStorageSectionMatches(searchQuery: String): Boolean {
+     )
+ }
+ 
++@Composable
++private fun matchingFlClashAction(searchQuery: String): (() -> Unit)? =
++    LocalPikoPlatform.current.openFlClash?.takeIf {
++        matchesSettingsQuery(searchQuery, "FlClash", "VPN", "代理", "proxy", "プロキシ", "프록시")
++    }
++
++@Composable
+ internal fun hasNetworkSectionMatches(searchQuery: String): Boolean {
+     if (searchQuery.isBlank()) return true
+     val matchProxy = matchesSettingsQuery(searchQuery, "网络代理", "Network proxy", "socks", "http", "proxy", "プロキシ", "프록시", "網路代理")
+     val matchDomain = matchesSettingsQuery(searchQuery, "服务器域名", "Server domain", "dns", "host", "ドメイン", "도메인", "伺服器網域")
+-    return matchProxy || matchDomain
++    return matchProxy || matchDomain || matchingFlClashAction(searchQuery) != null
+ }
+ 
+ @Composable
+@@ -410,7 +417,8 @@ internal fun NetworkSettingsSection(
+ 
+     val matchProxy = matchesSettingsQuery(searchQuery, "网络代理", "Network proxy", "socks", "http", "proxy", "プロキシ", "프록시", "網路代理")
+     val matchDomain = matchesSettingsQuery(searchQuery, "服务器域名", "Server domain", "dns", "host", "ドメイン", "도메인", "伺服器網域")
+-    if (matchProxy || matchDomain) {
++    val openFlClash = matchingFlClashAction(searchQuery)
++    if (matchProxy || matchDomain || openFlClash != null) {
+         SettingsSectionBlock(
+             section = SettingsSection.Network,
+             first = firstSection == SettingsSection.Network,
+@@ -426,6 +434,14 @@ internal fun NetworkSettingsSection(
+                         trailingIcon = null,
+                     )
+                 }
++                if (openFlClash != null) {
++                    SettingsNavigationRow(
++                        icon = Icons.Outlined.Tune,
++                        title = "FlClash",
++                        supporting = tr("管理代理配置", "Manage proxy profiles", "プロキシ設定を管理", "프록시 설정 관리", "管理代理設定"),
++                        onClick = openFlClash,
++                    )
++                }
+                 if (matchDomain) {
+                     SettingsNavigationRow(
+                         icon = Icons.Outlined.Dns,
