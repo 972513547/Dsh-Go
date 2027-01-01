@@ -1,0 +1,27 @@
+name: Render VPN panel example
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  example:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+      - run: |
+          mkdir -p preview/lib
+          cp vpn_panel.dart preview/lib/
+          cd preview
+          curl -fsSL --retry 3 'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf' -o font.otf
+          flutter pub get
+          flutter test --update-goldens test/panel_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VPN-panel-2011
+          path: preview/test/panel.png
+          if-no-files-found: error
