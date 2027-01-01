@@ -15,7 +15,12 @@ jobs:
           channel: stable
       - run: |
           mkdir -p preview/lib
-          cp vpn_panel.dart preview/lib/
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path('vpn_panel.dart').read_text()
+          # The Flutter test runner uses Ahem instead of Android system fonts.
+          Path('preview/lib/vpn_panel.dart').write_text(source.replace('TextStyle(color:', "TextStyle(fontFamily: 'Preview', color:"))
+          PY
           cd preview
           curl -fsSL --retry 3 'https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf' -o font.otf
           flutter pub get
