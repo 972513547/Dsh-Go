@@ -68,7 +68,7 @@ def export_plugins():
         script = Path(d).resolve() / 'export.gradle'
         data = script.with_suffix('.json')
         script.write_text(INIT)
-        subprocess.run(['sh', 'gradlew', '--no-configuration-cache', '-I', str(script),
+        subprocess.run(['bash', 'gradlew', '--no-configuration-cache', '-I', str(script),
                         f'-Dmerge.android={ANDROID.resolve()}', f'-Dmerge.file={data}',
                         '-Ptarget-platform=android-arm64', ':app:exportFlutterPlugins'],
                        cwd=ANDROID, check=True)
