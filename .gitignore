@@ -1,4 +1,5 @@
 build.*/
+.fl-intermediate/
 out/
 *.p12
 *.jks

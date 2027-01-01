@@ -33,14 +33,28 @@ jobs:
         with:
           flutter-version: '3.50.3'
           channel: stable
-      - run: |
+      - uses: actions/cache/restore@v4
+        id: flcache
+        with:
+          path: .fl-intermediate
+          key: fl-arm64-3.50.3-7fe521aa-r28c-${{ hashFiles('host.py', 'build.sh') }}
+      - name: Install Android build dependencies
+        run: |
           sudo apt-get update -qq
           sudo apt-get install -y libclang-dev cmake ninja-build
           sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
+      - name: Build FlClash and integrate Piko
+        run: |
           bash build.sh
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify out/Piko-FlClash-arm64.apk
         env:
+          FL_CACHE_HIT: ${{ steps.flcache.outputs.cache-hit }}
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.flcache.outputs.cache-hit != 'true' && hashFiles('.fl-intermediate/SHA256SUMS') != '' }}
+        with:
+          path: .fl-intermediate
+          key: ${{ steps.flcache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         with:
           name: Piko-FlClash-arm64-test

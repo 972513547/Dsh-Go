@@ -137,7 +137,14 @@ def module(dest, name, extra):
     if name == 'app':
         shutil.copy2(src / 'proguard-rules.pro', out / 'consumer-rules.pro')
         with (out / 'consumer-rules.pro').open('a') as rules:
-            rules.write('\n-keep class io.flutter.** { *; }\n-keep class com.follow.clash.** { *; }\n')
+            rules.write('''
+-keep class io.flutter.** { *; }
+-keep class com.follow.clash.** { *; }
+# Monolithic APK: Flutter Play Store deferred components are not used.
+-dontwarn com.google.android.play.core.splitcompat.SplitCompatApplication
+-dontwarn com.google.android.play.core.splitinstall.**
+-dontwarn com.google.android.play.core.tasks.**
+''')
         text = '''import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins { id("com.android.library") }

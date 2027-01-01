@@ -24,7 +24,25 @@ python3 host.py
   export PATH="$JAVA_HOME/bin:$PATH"
   bash concord/tool/fetch_ca_bundle.sh
   flutter pub get
-  dart tool/package.dart android --arch arm64
+  cache="$base/.fl-intermediate"
+  inputs=(build/app/outputs/flutter-apk/app-arm64-v8a-release.apk android/gradlew
+    android/gradle/wrapper/gradle-wrapper.jar android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java)
+  if [[ ${FL_CACHE_HIT:-} == true ]]; then
+    echo 'Restoring FlClash arm64 build (skipping Rust and Flutter compilation)'
+    (cd "$cache" && sha256sum -c SHA256SUMS)
+    for path in "${inputs[@]}"; do
+      mkdir -p "$(dirname "$path")"
+      cp "$cache/$path" "$path"
+    done
+    printf 'flutter.sdk=%s\nsdk.dir=%s\nflutter.buildMode=release\n' "$(dirname "$(dirname "$(realpath "$(command -v flutter)")")")" "$ANDROID_HOME" > android/local.properties
+  else
+    dart tool/package.dart android --arch arm64
+    if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+      mkdir -p "$cache"
+      cp --parents "${inputs[@]}" "$cache/"
+      sha256sum "${inputs[@]}" > "$cache/SHA256SUMS"
+    fi
+  fi
 )
 python3 host.py --library
 apks=(fl/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk)
