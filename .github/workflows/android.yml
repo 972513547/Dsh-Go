@@ -21,6 +21,9 @@ jobs:
           java-version: '17'
       - run: echo "JAVA17_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: false
       - uses: nttld/setup-ndk@v1
         id: ndk
         with:
