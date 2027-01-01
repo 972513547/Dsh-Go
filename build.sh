@@ -18,6 +18,7 @@ git -C fl -c url.https://github.com/.insteadOf=git@github.com: submodule update 
 git -C piko apply "$base/entry.patch"
 cp "$base"/{host,gradle_merge}.py .
 python3 host.py
+cp "$base/vpn_panel.dart" fl/lib/pages/vpn_panel.dart
 (
   cd fl
   export JAVA_HOME=${JAVA17_HOME:?Set JAVA17_HOME}

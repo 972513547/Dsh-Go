@@ -21,7 +21,9 @@ def patch(path, old, new):
 
 def isolate():
     home = Path('fl/lib/pages/home.dart')
-    patch(home, "import 'package:flutter/foundation.dart';", """import 'package:flutter/cupertino.dart' show CupertinoButton;
+    patch(home, "import 'package:flutter/foundation.dart';", """import 'package:fl_clash/host/generated/host_api.dart' show TakeoverOn;
+import 'package:fl_clash/common/web_page.dart' show openWebPage;
+import 'package:fl_clash/pages/vpn_panel.dart';
 import 'package:flutter/foundation.dart';""")
     patch(home, '    return HomeBackScopeContainer(', '''    final content = HomeBackScopeContainer(''')
     patch(home, '\n  }\n}\n\nbool _usesRootNavigator', '''
@@ -35,20 +37,22 @@ import 'package:flutter/foundation.dart';""")
         right: false,
         child: Column(
           children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: SafeArea(
-                top: false,
-                bottom: false,
-                child: CupertinoButton(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  onPressed: () => ref.read(systemActionProvider.notifier).handleClose(false),
-                  child: Text(
-                    chinese ? '← 返回 Piko' : '← Back to Piko',
-                    style: TextStyle(color: context.colorScheme.primary),
-                  ),
-                ),
-              ),
+            SafeArea(
+              top: false, bottom: false,
+              child: Consumer(builder: (context, ref, _) {
+                final run = ref.watch(runStateProvider);
+                final active = run.running && run.tun is TakeoverOn && !run.suspended;
+                final total = ref.watch(totalTrafficProvider);
+                final onlyProxy = ref.watch(appSettingProvider.select((s) => s.onlyStatisticsProxy));
+                return PikoVpnPanel(
+                  zh: chinese, active: active, pending: run.pendingRun,
+                  suspended: run.suspended, proxyOnly: onlyProxy,
+                  duration: getTimeText(ref.watch(runTimeProvider)),
+                  up: total.up, down: total.down,
+                  back: () => ref.read(systemActionProvider.notifier).handleClose(false),
+                  checkIp: () async { await openWebPage(Uri.parse('https://ip.skk.moe/')); },
+                );
+              }),
             ),
             Expanded(child: content),
           ],

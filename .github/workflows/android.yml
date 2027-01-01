@@ -37,7 +37,7 @@ jobs:
         id: flcache
         with:
           path: .fl-intermediate
-          key: fl-arm64-3.50.3-7fe521aa-r28c-${{ hashFiles('host.py', 'build.sh') }}
+          key: fl-arm64-3.50.3-7fe521aa-r28c-${{ hashFiles('host.py', 'build.sh', 'vpn_panel.dart') }}
       - name: Install Android build dependencies
         run: |
           sudo apt-get update -qq
@@ -51,7 +51,7 @@ jobs:
           test "$(apkanalyzer manifest version-code out/Piko-FlClash-arm64.apk)" = "$PIKO_VERSION_CODE"
         env:
           PIKO_VERSION_NAME: '0.2.6'
-          PIKO_VERSION_CODE: '2006'
+          PIKO_VERSION_CODE: '2011'
           FL_CACHE_HIT: ${{ steps.flcache.outputs.cache-hit }}
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
       - uses: actions/cache/save@v4
