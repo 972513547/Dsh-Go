@@ -20,6 +20,54 @@ def patch(path, old, new):
 
 
 def isolate():
+    home = Path('fl/lib/pages/home.dart')
+    patch(home, "import 'package:flutter/foundation.dart';", """import 'package:flutter/cupertino.dart' show CupertinoButton;
+import 'package:flutter/foundation.dart';""")
+    patch(home, '    return HomeBackScopeContainer(', '''    final content = HomeBackScopeContainer(''')
+    patch(home, '\n  }\n}\n\nbool _usesRootNavigator', '''
+    if (!system.isAndroid) return content;
+    final chinese = Localizations.localeOf(context).languageCode == 'zh';
+    return ColoredBox(
+      color: SurfaceLevel.page.colorOf(context.colorScheme),
+      child: SafeArea(
+        bottom: false,
+        left: false,
+        right: false,
+        child: Column(
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                child: CupertinoButton(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  onPressed: () => ref.read(systemActionProvider.notifier).handleClose(false),
+                  child: Text(
+                    chinese ? '← 返回 Piko' : '← Back to Piko',
+                    style: TextStyle(color: context.colorScheme.primary),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(child: content),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+bool _usesRootNavigator''')
+    patch(home, 'await ref.read(systemActionProvider.notifier).handleClose();',
+          'await ref.read(systemActionProvider.notifier).handleClose(!system.isAndroid);')
+    device = Path('fl/plugins/system/android/src/main/kotlin/com/follow/clash/system/Device.kt')
+    patch(device, '        currentActivity()?.moveTaskToBack(true)', '''        val activity = currentActivity() ?: return
+        if (activity.isTaskRoot) {
+            val launch = activity.packageManager.getLaunchIntentForPackage(activity.packageName) ?: return
+            activity.startActivity(launch)
+        }
+        activity.finish()''')
     # FilesProvider and clearAppData must never see Piko's files or cache.
     path = Path('fl/lib/common/path.dart')
     patch(path, 'class AppPath {', '''Future<Directory> _hostDirectory(Future<Directory> Function() resolve) async {
